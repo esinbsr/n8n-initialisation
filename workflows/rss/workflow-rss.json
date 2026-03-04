@@ -1,0 +1,394 @@
+{
+  "name": "workflow-rss",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -80,
+        112
+      ],
+      "id": "115027de-2f75-45d7-b313-f28a384aa9de",
+      "name": "Déclencheur horaire"
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        432,
+        64
+      ],
+      "id": "bd9012c7-ae9e-4f4f-a86e-de8803a1a0fc",
+      "name": "Fusion de tous les articles"
+    },
+    {
+      "parameters": {
+        "url": "https://medium.com/feed/tag/data-engineering",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        112
+      ],
+      "id": "01304360-3b6b-4582-84bf-d3319c51891b",
+      "name": "Article 3"
+    },
+    {
+      "parameters": {
+        "url": "https://practicaldataengineering.substack.com/feed",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        288
+      ],
+      "id": "50c24aca-1910-4718-ae13-c1b1e6cf7203",
+      "name": "Article 4"
+    },
+    {
+      "parameters": {
+        "url": "https://towardsdatascience.com/feed",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        464
+      ],
+      "id": "a53e5cb8-90cd-457a-bcff-cb693176a386",
+      "name": "Article 5"
+    },
+    {
+      "parameters": {
+        "url": "https://www.stat4decision.com/fr/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        -208
+      ],
+      "id": "9c5cf577-f303-4f55-8a81-2e705af53993",
+      "name": "Article 1"
+    },
+    {
+      "parameters": {
+        "url": "https://blog.octo.com/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        -48
+      ],
+      "id": "8f467e46-fd29-4531-a4c6-5ab458487f55",
+      "name": "Article 2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4a9dad61-a3b0-404c-827d-bda4ddb6d6de",
+              "leftValue": "={{ ($now.toMillis() - Date.parse($json.pubDate)) / (1000 * 60 * 60) }}",
+              "rightValue": 24,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        640,
+        112
+      ],
+      "id": "9f26feb2-790b-43cd-bb98-2a64d6d7e9a1",
+      "name": "Filtre : articles < 24h uniquement"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ce032626-951f-4318-a9d9-0beebeab2487",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "75a73dde-f38b-422e-9170-54e1ef95b122",
+              "name": "url",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "c094e15d-5003-4866-bab7-7f832ea2519b",
+              "name": "description",
+              "value": "={{ $json.contentSnippet }}",
+              "type": "string"
+            },
+            {
+              "id": "fca0cf30-09bf-4fa0-a048-9b29b4df6cbe",
+              "name": "date",
+              "value": "={{$json.pubDate}}",
+              "type": "string"
+            },
+            {
+              "id": "b3f0fadb-a933-4b73-a969-8128b31dfc2e",
+              "name": "categories",
+              "value": "={{ $json.categories }}",
+              "type": "array"
+            },
+            {
+              "id": "5ca345ae-55c2-45b3-b8ac-1e52dc8b1462",
+              "name": "creator",
+              "value": "={{ $json.creator }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        96
+      ],
+      "id": "e0833938-05d9-44a5-81ab-954ec081a434",
+      "name": "Formatage des données"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst embeds = [];\n\nfor (const item of items) {\n  const article = item.json;\n  \n  embeds.push({\n    title: article.title?.substring(0, 256) || \"Sans titre\",\n    url: article.link || article.url || \"\",\n    description: (article.contentSnippet || article.summary || article.description || \"Pas de résumé disponible.\").substring(0, 300) + \"...\",\n    color: 5814783,\n    fields: [\n      {\n        name: \"📰 Source\",\n        value: article.creator || \"Source inconnue\",\n        inline: true\n      },\n      {\n        name: \"📅 Publié le\",\n        value: article.date,\n        inline: true\n      }\n    ],\n    footer: {\n      text: \"Veille Tech Automatisée\"\n    }\n  });\n}\n\nreturn [{ json: { embeds: embeds.slice(0, 10) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        96
+      ],
+      "id": "c9001426-4482-428f-a4e3-0b8986bc63d6",
+      "name": "Embed pour discord"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1478707238234357790/cH1Fju6NOhO2ZLs1GQG2fWmJW77Kwpe61ysNVrbFRaG-MXq5FV1qZjecNmTJSN2FIypf",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ embeds: $json.embeds }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1312,
+        96
+      ],
+      "id": "f8005809-1df5-402b-b12a-8b085abe4eed",
+      "name": "Envoie de l'embed à discord avec http"
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1520,
+        96
+      ],
+      "id": "fd02fa9e-f6bd-41f6-8cb5-e596dfcad24e",
+      "name": "Eviter le rate-limiting de discord",
+      "webhookId": "46bf422a-6cd9-4b79-9b72-a57d3446f3b4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Déclencheur horaire": {
+      "main": [
+        [
+          {
+            "node": "Article 1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Article 2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Article 3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Article 4",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Article 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fusion de tous les articles": {
+      "main": [
+        [
+          {
+            "node": "Filtre : articles < 24h uniquement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Article 3": {
+      "main": [
+        [
+          {
+            "node": "Fusion de tous les articles",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Article 4": {
+      "main": [
+        [
+          {
+            "node": "Fusion de tous les articles",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Article 5": {
+      "main": [
+        [
+          {
+            "node": "Fusion de tous les articles",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Article 1": {
+      "main": [
+        [
+          {
+            "node": "Fusion de tous les articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Article 2": {
+      "main": [
+        [
+          {
+            "node": "Fusion de tous les articles",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Filtre : articles < 24h uniquement": {
+      "main": [
+        [
+          {
+            "node": "Formatage des données",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatage des données": {
+      "main": [
+        [
+          {
+            "node": "Embed pour discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed pour discord": {
+      "main": [
+        [
+          {
+            "node": "Envoie de l'embed à discord avec http",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoie de l'embed à discord avec http": {
+      "main": [
+        [
+          {
+            "node": "Eviter le rate-limiting de discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "c8f24f85-f3a5-4e65-a5ce-44f5057b9058",
+  "meta": {
+    "instanceId": "a78dfd4414d9e8a51cccda833badf080a5343aa69f652ee74c69e919c9230e40"
+  },
+  "id": "ICpq9vPqrAkUq9hP",
+  "tags": []
+}
