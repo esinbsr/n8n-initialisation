@@ -1,0 +1,157 @@
+{
+  "name": "workflow-with-ia",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        208,
+        192
+      ],
+      "id": "d6cd1949-c421-4873-9daf-51a93be65b01",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "YNRhNjAbFUhUs23g",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json.text;\n\nconst cleaned = response\n  .replace(/```json/g, '')\n  .replace(/```/g, '')\n  .trim();\n\nconst articles = JSON.parse(cleaned);\n\nconst couleurs = {\n  \"haute\": 15158332,\n  \"moyenne\": 16776960,\n  \"faible\": 5814783\n};\n\nconst embeds = articles.map(article => ({\n  title: article.titre.substring(0, 256),\n  description: article.resume.substring(0, 300),\n  color: couleurs[article.importance] || 5814783,\n  fields: [\n    { name: \"🏷️ Catégorie\", value: article.categorie, inline: true },\n    { name: \"📰 Source\", value: article.source, inline: true }\n  ],\n  footer: { text: \"Veille IA Automatisée\" }\n}));\n\nreturn [{ json: { embeds: embeds.slice(0, 10) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "4792d3af-54f1-4cf0-a865-2568a255b711",
+      "name": "Parsing JavaScript "
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Tu es un expert en veille technologique.\nGénère un rapport de veille sur les dernières actualités en IA, \nData Engineering, MLOps et Cloud.\n\nRéponds UNIQUEMENT avec un tableau JSON valide, sans texte avant ou après, \nsans balises markdown, sans explications.\n\nFormat exact attendu :\n[\n  {\n    \"titre\": \"Titre de l'actualité\",\n    \"resume\": \"Résumé en 2-3 phrases maximum\",\n    \"categorie\": \"IA | Data Engineering | MLOps | Cloud\",\n    \"source\": \"Nom de la source\"\n  }\n]\n\nGénère entre 5 et 8 actualités récentes.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Tu es un assistant de veille technologique expert. Tu réponds toujours uniquement en JSON valide, jamais en texte libre."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e73b652c-657c-482f-8dda-524c1eec6366",
+      "name": "Prompt de veille structuré"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "52cb8a4e-def4-473a-95dc-a6183527643f",
+      "name": "Déclencheur horaire"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1478707238234357790/cH1Fju6NOhO2ZLs1GQG2fWmJW77Kwpe61ysNVrbFRaG-MXq5FV1qZjecNmTJSN2FIypf",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ embeds: $json.embeds }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        0
+      ],
+      "id": "27220473-d23e-48c9-963c-b882f48bb859",
+      "name": "Envoie de l'embed à discord avec http"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Prompt de veille structuré",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsing JavaScript ": {
+      "main": [
+        [
+          {
+            "node": "Envoie de l'embed à discord avec http",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt de veille structuré": {
+      "main": [
+        [
+          {
+            "node": "Parsing JavaScript ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Déclencheur horaire": {
+      "main": [
+        [
+          {
+            "node": "Prompt de veille structuré",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "1b98d941-ec20-4c73-a717-203970127b78",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a78dfd4414d9e8a51cccda833badf080a5343aa69f652ee74c69e919c9230e40"
+  },
+  "id": "t9RIv8q2klnb35Ur",
+  "tags": []
+}
